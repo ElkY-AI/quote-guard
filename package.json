@@ -1,0 +1,13 @@
+{
+  "name": "quote-guard",
+  "version": "1.0.0",
+  "description": "A pre-swap safety check for AI trading agents on Solana: compares every Jupiter quote with CoinGecko market and onchain data before a wallet signs.",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node server.js",
+    "mcp": "node mcp-stdio.js",
+    "test": "node --test test/*.test.js"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "data": [
+    { "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wjGQRS4E5Z1Ub", "type": "token",
+      "attributes": { "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wjGQRS4E5Z1Ub", "name": "USD Coin", "symbol": "USDC", "decimals": 6,
+        "coingecko_coin_id": "usd-coin", "price_usd": "0.9998", "total_reserve_in_usd": "700000000", "volume_usd": { "h24": "2000000000" },
+        "last_trade_timestamp": "2026-12-10T13:59:55Z" },
+      "relationships": { "top_pools": { "data": [] } } },
+    { "id": "solana_Thin1111111111111111111111111111111111111", "type": "token",
+      "attributes": { "address": "Thin1111111111111111111111111111111111111", "name": "Thin Token", "symbol": "THIN", "decimals": 6,
+        "coingecko_coin_id": null, "price_usd": "0.002", "total_reserve_in_usd": "60000", "volume_usd": { "h24": "8000" },
+        "last_trade_timestamp": "2026-12-10T12:00:00Z" },
+      "relationships": { "top_pools": { "data": [ { "id": "solana_ThinPool11111111111111111111111111111111", "type": "pool" } ] } } }
+  ],
+  "included": [
+    { "id": "solana_ThinPool11111111111111111111111111111111", "type": "pool",
+      "attributes": { "address": "ThinPool11111111111111111111111111111111", "name": "THIN / USDC", "reserve_in_usd": "60000" },
+      "relationships": { "dex": { "data": { "id": "raydium", "type": "dex" } } } }
+  ]
+}

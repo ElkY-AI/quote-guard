@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quote Guard: check a Solana swap before you sign</title>
+<meta name="description" content="A pre-swap safety check for AI trading agents on Solana. Every Jupiter quote is checked against CoinGecko market and onchain data.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 2 4 7v8c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V7z' fill='%2314b8a6'/></svg>">
+<style>
+  :root {
+    --bg: #0b0f14; --panel: #121821; --panel2: #18202b; --line: #243042; --text: #e6edf5; --muted: #8b9bb0;
+    --accent: #14b8a6; --ok: #22c55e; --warn: #f59e0b; --bad: #ef4444; --radius: 12px;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; }
+  a { color: var(--accent); }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 24px 20px 60px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand svg { width: 36px; height: 36px; }
+  .brand h1 { font-size: 22px; margin: 0; }
+  .brand p { margin: 0; color: var(--muted); font-size: 14px; }
+  button, .btn { font: inherit; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); padding: 10px 16px; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #041311; font-weight: 600; }
+  .tabs { display: flex; gap: 8px; margin: 24px 0 16px; }
+  .tabs button[aria-selected="true"] { border-color: var(--accent); color: var(--accent); }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr 1fr 140px; gap: 12px; align-items: start; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr 1fr; } }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  input, select { width: 100%; font: inherit; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .mint { margin-top: 6px; font-size: 13px; }
+  .presets { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; font-size: 13px; color: var(--muted); align-items: center; }
+  .presets button { padding: 6px 10px; font-size: 13px; }
+  details { margin-top: 14px; color: var(--muted); font-size: 14px; }
+  details .grid { margin-top: 10px; grid-template-columns: repeat(4, 1fr); align-items: end; }
+  @media (max-width: 760px) { details .grid { grid-template-columns: 1fr 1fr; } }
+  .actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+  #result { margin-top: 18px; }
+  .verdict { border-radius: var(--radius); padding: 18px 20px; border: 1px solid; }
+  .verdict h2 { margin: 0 0 6px; font-size: 26px; letter-spacing: .5px; }
+  .verdict p { margin: 0; }
+  .verdict ul { margin: 8px 0 0; padding-left: 20px; }
+  .v-ALLOW { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 10%, transparent); }
+  .v-ALLOW h2 { color: var(--ok); }
+  .v-CAUTION { border-color: var(--warn); background: color-mix(in srgb, var(--warn) 10%, transparent); }
+  .v-CAUTION h2 { color: var(--warn); }
+  .v-BLOCK { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 10%, transparent); }
+  .v-BLOCK h2 { color: var(--bad); }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 14px 0; }
+  @media (max-width: 760px) { .stats { grid-template-columns: 1fr 1fr; } }
+  .stat { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .stat .k { font-size: 12px; color: var(--muted); }
+  .stat .v { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .route { font-size: 14px; color: var(--muted); margin-bottom: 12px; }
+  .chip { display: inline-block; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; margin-right: 6px; color: var(--text); text-decoration: none; }
+  .check { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; background: var(--panel); }
+  .check summary { list-style: none; cursor: pointer; padding: 12px 14px; display: flex; gap: 12px; align-items: flex-start; color: var(--text); }
+  .check summary::-webkit-details-marker { display: none; }
+  .badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; white-space: nowrap; margin-top: 2px; }
+  .b-pass { background: color-mix(in srgb, var(--ok) 20%, transparent); color: var(--ok); }
+  .b-info { background: var(--panel2); color: var(--muted); }
+  .b-warn { background: color-mix(in srgb, var(--warn) 20%, transparent); color: var(--warn); }
+  .b-fail { background: color-mix(in srgb, var(--bad) 20%, transparent); color: var(--bad); }
+  .check .t { font-weight: 600; }
+  .check .d { color: var(--muted); font-size: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 0 14px 12px; width: calc(100% - 28px); }
+  td { padding: 6px 8px; border-top: 1px solid var(--line); vertical-align: top; }
+  td.val { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td.src { color: var(--muted); }
+  .swapbox { margin-top: 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .swapbox .note { color: var(--muted); font-size: 14px; }
+  .err { color: var(--bad); }
+  .muted { color: var(--muted); }
+  .attr { margin-top: 14px; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .attr img { height: 18px; }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  pre { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px; overflow-x: auto; font-size: 13px; white-space: pre-wrap; }
+  .copyrow { display: flex; gap: 8px; }
+  .copyrow input { font-family: ui-monospace, monospace; }
+  ol li { margin-bottom: 8px; }
+  footer { margin-top: 40px; color: var(--muted); font-size: 13px; text-align: center; }
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--muted); border-top-color: transparent; border-radius: 50%; animation: spin 1s linear infinite; vertical-align: -2px; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 7v8c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V7z" fill="#14b8a6"/><path d="m11 16 3.5 3.5L21.5 12" stroke="#041311" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div>
+        <h1>Quote Guard</h1>
+        <p>Checks every Solana swap quote against CoinGecko data before an agent or a person signs it.</p>
+      </div>
+    </div>
+    <button id="connect">Connect wallet</button>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="check">Check a swap</button>
+    <button role="tab" aria-selected="false" data-tab="agent">Use it from an AI agent</button>
+  </div>
+
+  <section id="tab-check">
+    <form class="panel" id="form">
+      <div class="grid">
+        <div>
+          <label for="in">You sell</label>
+          <select id="in"></select>
+          <input class="mint" id="inMint" placeholder="Paste mint address" hidden>
+        </div>
+        <div>
+          <label for="out">You buy</label>
+          <select id="out"></select>
+          <input class="mint" id="outMint" placeholder="Paste mint address" hidden>
+        </div>
+        <div>
+          <label for="amount">Amount to sell</label>
+          <input id="amount" inputmode="decimal" value="1" autocomplete="off">
+        </div>
+        <div>
+          <label for="slip">Slippage</label>
+          <select id="slip"><option value="10">0.1%</option><option value="50" selected>0.5%</option><option value="100">1%</option><option value="300">3%</option></select>
+        </div>
+      </div>
+      <div class="presets">Try:
+        <button type="button" data-p="SOL,USDC,1">1 SOL → USDC</button>
+        <button type="button" data-p="USDC,BONK,25000">25,000 USDC → BONK</button>
+        <button type="button" data-p="SOL,WIF,2000">2,000 SOL → WIF</button>
+        <button type="button" data-p="USDC,JITOSOL,500000">500,000 USDC → JitoSOL</button>
+      </div>
+      <details>
+        <summary>Policy (your agent's limits)</summary>
+        <div class="grid">
+          <div><label for="p1">Caution if quote is below market by more than (%)</label><input id="p1" value="1"></div>
+          <div><label for="p2">Block if below market by more than (%)</label><input id="p2" value="3"></div>
+          <div><label for="p3">Caution if trade is more than (% of liquidity)</label><input id="p3" value="2"></div>
+          <div><label for="p4">Block if trade is more than (% of liquidity)</label><input id="p4" value="10"></div>
+        </div>
+      </details>
+      <div class="actions">
+        <button class="primary" id="go" type="submit">Check this swap</button>
+      </div>
+    </form>
+    <div id="result"></div>
+  </section>
+
+  <section id="tab-agent" hidden>
+    <div class="panel">
+      <h2 style="margin-top:0">Give your AI agent a guard</h2>
+      <p class="muted">Quote Guard is an MCP server. Any agent that speaks MCP (Claude, Cursor, Solana Agent Kit setups, custom bots) can call it before every trade. It has two tools: <code>check_swap</code> (read-only verdict with sources) and <code>build_guarded_swap</code> (returns an unsigned transaction only when the verdict allows it).</p>
+      <label for="mcpUrl">Connector URL</label>
+      <div class="copyrow"><input id="mcpUrl" readonly><button id="copy" type="button">Copy</button></div>
+      <h3>Add it to Claude</h3>
+      <ol>
+        <li>In Claude, open <b>Settings → Connectors → Add custom connector</b>.</li>
+        <li>Name it <b>Quote Guard</b> and paste the URL above. No sign-in is needed.</li>
+        <li>In a new chat, turn on Quote Guard and ask something like:</li>
+      </ol>
+      <pre>I want to swap 2,000 SOL into WIF right now. Check it with Quote Guard first and tell me if I should.</pre>
+      <h3>Run it locally (stdio)</h3>
+      <pre>{
+  "mcpServers": {
+    "quote-guard": {
+      "command": "node",
+      "args": ["/path/to/quote-guard/mcp-stdio.js"],
+      "env": { "COINGECKO_API_KEY": "your-key", "COINGECKO_PLAN": "pro" }
+    }
+  }
+}</pre>
+      <h3>Or call the HTTP API</h3>
+      <pre id="curl"></pre>
+    </div>
+  </section>
+
+  <footer>
+    <div class="attr" style="justify-content:center">Data by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko API</a> · Quotes and routing by Jupiter · Built on Solana</div>
+    <p>Quote Guard does not hold funds or keys. Your wallet signs every transaction. Not financial advice.</p>
+  </footer>
+</div>
+
+<script type="module">
+const TOKENS = ['SOL', 'USDC', 'USDT', 'JUP', 'BONK', 'WIF', 'JTO', 'PYTH', 'RAY', 'JITOSOL', 'MSOL'];
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const safeUrl = (u) => (/^https:\/\//.test(u || '') ? u : null);
+
+let wallet = null;
+let lastParams = null;
+let lastReport = null;
+
+// ---------- tabs ----------
+document.querySelectorAll('[data-tab]').forEach((b) =>
+  b.addEventListener('click', () => {
+    document.querySelectorAll('[data-tab]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+    $('tab-check').hidden = b.dataset.tab !== 'check';
+    $('tab-agent').hidden = b.dataset.tab !== 'agent';
+  })
+);
+$('mcpUrl').value = `${location.origin}/api/mcp`;
+$('copy').onclick = () => navigator.clipboard.writeText($('mcpUrl').value).then(() => ($('copy').textContent = 'Copied'));
+$('curl').textContent = `curl "${location.origin}/api/check?in=SOL&out=USDC&amount=1"`;
+
+// ---------- form ----------
+for (const sel of [$('in'), $('out')]) {
+  sel.innerHTML = TOKENS.map((t) => `<option>${t}</option>`).join('') + '<option value="__mint">Other token (mint address)…</option>';
+}
+$('in').value = 'SOL';
+$('out').value = 'USDC';
+for (const [sel, mint] of [[$('in'), $('inMint')], [$('out'), $('outMint')]]) {
+  sel.addEventListener('change', () => (mint.hidden = sel.value !== '__mint'));
+}
+document.querySelectorAll('[data-p]').forEach((b) =>
+  b.addEventListener('click', () => {
+    const [i, o, a] = b.dataset.p.split(',');
+    $('in').value = i; $('out').value = o; $('amount').value = a;
+    $('inMint').hidden = $('outMint').hidden = true;
+    $('form').requestSubmit();
+  })
+);
+
+function params() {
+  const tok = (sel, mint) => (sel.value === '__mint' ? mint.value.trim() : sel.value);
+  return {
+    input_token: tok($('in'), $('inMint')),
+    output_token: tok($('out'), $('outMint')),
+    amount: $('amount').value.replace(/,/g, '').trim(),
+    slippage_bps: Number($('slip').value),
+    max_shortfall_pct: $('p1').value,
+    block_shortfall_pct: $('p2').value,
+    max_liquidity_share_pct: $('p3').value,
+    block_liquidity_share_pct: $('p4').value,
+  };
+}
+
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  lastParams = params();
+  $('go').disabled = true;
+  $('result').innerHTML = `<p class="muted"><span class="spinner"></span>Getting a live Jupiter quote and CoinGecko data…</p>`;
+  try {
+    const r = await post('/api/check', lastParams);
+    lastReport = r;
+    render(r);
+  } catch (err) {
+    $('result').innerHTML = `<p class="err">${esc(err.message)}</p>`;
+  } finally {
+    $('go').disabled = false;
+  }
+});
+
+async function post(url, body) {
+  const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+  return data;
+}
+
+const usd = (n) => (n == null ? 'n/a' : '$' + Number(n).toLocaleString('en-US', { maximumFractionDigits: Math.abs(n) >= 1 ? 2 : 6 }));
+const num = (n) => (n == null ? 'n/a' : Number(n).toLocaleString('en-US', { maximumFractionDigits: Math.abs(n) >= 1000 ? 2 : 6 }));
+const pct = (n) => (n == null ? 'n/a' : `${n.toFixed(2)}%`);
+const LABEL = { pass: 'PASS', info: 'INFO', warn: 'CAUTION', fail: 'FAIL' };
+
+function render(r, txNote = '') {
+  const sIn = r.tokens.input.symbol || 'input';
+  const sOut = r.tokens.output.symbol || 'output';
+  const m = r.metrics;
+  const stats = r.quote
+    ? `<div class="stats">
+        <div class="stat"><div class="k">You send</div><div class="v">${num(r.quote.inAmount)} ${esc(sIn)}</div><div class="k">${usd(m.valueInUsd)} at market</div></div>
+        <div class="stat"><div class="k">You receive</div><div class="v">${num(r.quote.outAmount)} ${esc(sOut)}</div><div class="k">${usd(m.valueOutUsd)} at market</div></div>
+        <div class="stat"><div class="k">Below market value</div><div class="v">${pct(Math.max(0, m.shortfallPct))}</div><div class="k">worst case ${pct(Math.max(0, m.worstCaseShortfallPct))}</div></div>
+        <div class="stat"><div class="k">Share of DEX liquidity</div><div class="v">${pct(m.tradeShareOfLiquidityPct)}</div><div class="k">thinner side</div></div>
+      </div>
+      <div class="route">Route: ${r.quote.route.map((x) => {
+        const link = safeUrl(x.link);
+        const label = esc(x.dex) + (x.percent && x.percent !== 100 ? ` ${x.percent}%` : '');
+        return link ? `<a class="chip" href="${esc(link)}" target="_blank" rel="noopener">${label}</a>` : `<span class="chip">${label}</span>`;
+      }).join('→ ')} <span class="muted">· slot ${esc(r.quote.contextSlot ?? 'n/a')}</span></div>`
+    : '';
+  const checks = r.checks.map((c) => `
+    <details class="check" ${c.status === 'fail' || c.status === 'warn' ? 'open' : ''}>
+      <summary><span class="badge b-${c.status}">${LABEL[c.status]}</span><div><div class="t">${esc(c.title)}</div><div class="d">${esc(c.detail)}</div></div></summary>
+      ${c.evidence.length ? `<table>${c.evidence.map((e) => {
+        const link = safeUrl(e.link);
+        return `<tr><td>${esc(e.label)}</td><td class="val">${esc(e.value)}</td><td class="src">${link ? `<a href="${esc(link)}" target="_blank" rel="noopener">${esc(e.source)}</a>` : esc(e.source)}</td></tr>`;
+      }).join('')}</table>` : ''}
+    </details>`).join('');
+
+  const flagged = r.checks.filter((c) => c.status === 'fail' || c.status === 'warn');
+  const head = { ALLOW: 'Safe to sign', CAUTION: 'Check before signing', BLOCK: 'Do not sign' }[r.verdict];
+  const canSwap = r.verdict !== 'BLOCK' && r.quote;
+  $('result').innerHTML = `
+    <div class="verdict v-${r.verdict}">
+      <h2>${r.verdict} · ${head}</h2>
+      <p>${r.quote
+        ? `Swap ${esc(num(r.quote.inAmount))} ${esc(sIn)} for ${esc(num(r.quote.outAmount))} ${esc(sOut)}: ${usd(m.valueInUsd)} in, ${usd(m.valueOutUsd)} out at CoinGecko prices.`
+        : 'Quote Guard could not price this swap.'}</p>
+      ${flagged.length ? `<ul>${flagged.map((c) => `<li><b>${esc(c.title)}</b> (${LABEL[c.status].toLowerCase()})</li>`).join('')}</ul>` : ''}
+    </div>
+    ${stats}
+    ${checks}
+    <div class="swapbox">
+      ${canSwap ? `
+        ${r.verdict === 'CAUTION' ? `<label class="note"><input type="checkbox" id="accept" style="width:auto"> I read the cautions and want to go ahead</label>` : ''}
+        <button class="primary" id="swap" ${r.verdict === 'CAUTION' ? 'disabled' : ''}>${wallet ? 'Swap with my wallet' : 'Connect wallet to swap'}</button>
+        <span class="note">The server checks again right before building the transaction. You sign in your wallet.</span>`
+      : `<span class="note">${r.quote ? 'Quote Guard will not build a transaction for this swap.' : ''}</span>`}
+    </div>
+    <div id="txnote">${txNote}</div>
+    <div class="attr">Data by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko API</a> · checked ${esc(new Date(r.checkedAt).toLocaleTimeString())}</div>`;
+  const accept = $('accept');
+  if (accept) accept.onchange = () => ($('swap').disabled = !accept.checked);
+  const swapBtn = $('swap');
+  if (swapBtn) swapBtn.onclick = doSwap;
+}
+
+// ---------- wallet ----------
+function provider() {
+  return window.phantom?.solana || window.solflare || window.backpack || window.solana || null;
+}
+async function connect() {
+  const p = provider();
+  if (!p) {
+    window.open('https://phantom.com/download', '_blank', 'noopener');
+    throw new Error('No Solana wallet found. Install Phantom (or Solflare/Backpack), then reload.');
+  }
+  const res = await p.connect();
+  const pk = (res?.publicKey || p.publicKey).toString();
+  wallet = { p, pk };
+  $('connect').textContent = `${pk.slice(0, 4)}…${pk.slice(-4)}`;
+  return wallet;
+}
+$('connect').onclick = () => connect().then(() => lastReport && render(lastReport)).catch((e) => alertNote(e.message));
+
+function alertNote(msg, isErr = true) {
+  const el = $('txnote');
+  if (el) el.innerHTML = `<p class="${isErr ? 'err' : 'muted'}">${esc(msg)}</p>`;
+  else $('result').insertAdjacentHTML('afterbegin', `<p class="err">${esc(msg)}</p>`);
+}
+
+let web3;
+async function doSwap() {
+  try {
+    if (!wallet) await connect();
+    alertNote('Re-checking the quote on the server…', false);
+    const res = await post('/api/swap-tx', {
+      ...lastParams,
+      user_public_key: wallet.pk,
+      accept_caution: lastReport?.verdict === 'CAUTION' && $('accept')?.checked === true,
+    });
+    lastReport = res.report;
+    if (!res.built) {
+      render(res.report);
+      alertNote(res.reason);
+      return;
+    }
+    web3 ||= await import('https://esm.sh/@solana/web3.js@1.98.4');
+    const bytes = Uint8Array.from(atob(res.swapTransaction), (c) => c.charCodeAt(0));
+    const tx = web3.VersionedTransaction.deserialize(bytes);
+    render(res.report, '<p class="muted"><span class="spinner"></span>Approve the transaction in your wallet…</p>');
+    const sent = await wallet.p.signAndSendTransaction(tx);
+    const sig = typeof sent === 'string' ? sent : sent.signature;
+    render(res.report, `<p>Sent. <a href="https://solscan.io/tx/${encodeURIComponent(sig)}" target="_blank" rel="noopener">View on Solscan</a></p>`);
+  } catch (e) {
+    alertNote(e?.message || String(e));
+  }
+}
+</script>
+</body>
+</html>

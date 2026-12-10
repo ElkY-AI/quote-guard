@@ -1,0 +1,7 @@
+{ "inputMint": "So11111111111111111111111111111111111111112", "inAmount": "1000000000",
+  "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wjGQRS4E5Z1Ub", "outAmount": "139880000", "otherAmountThreshold": "139180600",
+  "swapMode": "ExactIn", "slippageBps": 50, "platformFee": null, "priceImpactPct": "0",
+  "routePlan": [ { "swapInfo": { "ammKey": "PoolSolUsdc111111111111111111111111111111", "label": "Whirlpool",
+      "inputMint": "So11111111111111111111111111111111111111112", "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wjGQRS4E5Z1Ub",
+      "inAmount": "1000000000", "outAmount": "139880000", "feeAmount": "50000", "feeMint": "So11111111111111111111111111111111111111112" }, "percent": 100 } ],
+  "contextSlot": 390000000, "timeTaken": 0.01 }

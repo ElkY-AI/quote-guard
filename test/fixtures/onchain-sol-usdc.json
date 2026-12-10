@@ -1,0 +1,19 @@
+{
+  "data": [
+    { "id": "solana_So11111111111111111111111111111111111111112", "type": "token",
+      "attributes": { "address": "So11111111111111111111111111111111111111112", "name": "Wrapped SOL", "symbol": "SOL", "decimals": 9,
+        "coingecko_coin_id": "wrapped-solana", "price_usd": "140.12", "fdv_usd": "80000000000", "total_reserve_in_usd": "900000000",
+        "volume_usd": { "h24": "1500000000" }, "market_cap_usd": null, "last_trade_timestamp": "2026-12-10T13:59:50Z" },
+      "relationships": { "top_pools": { "data": [ { "id": "solana_PoolSolUsdc111111111111111111111111111111", "type": "pool" } ] } } },
+    { "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wjGQRS4E5Z1Ub", "type": "token",
+      "attributes": { "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wjGQRS4E5Z1Ub", "name": "USD Coin", "symbol": "USDC", "decimals": 6,
+        "coingecko_coin_id": "usd-coin", "price_usd": "0.9998", "fdv_usd": "9000000000", "total_reserve_in_usd": "700000000",
+        "volume_usd": { "h24": "2000000000" }, "market_cap_usd": "9000000000", "last_trade_timestamp": "2026-12-10T13:59:55Z" },
+      "relationships": { "top_pools": { "data": [ { "id": "solana_PoolSolUsdc111111111111111111111111111111", "type": "pool" } ] } } }
+  ],
+  "included": [
+    { "id": "solana_PoolSolUsdc111111111111111111111111111111", "type": "pool",
+      "attributes": { "address": "PoolSolUsdc111111111111111111111111111111", "name": "SOL / USDC", "reserve_in_usd": "40000000", "volume_usd": { "h24": "300000000" } },
+      "relationships": { "dex": { "data": { "id": "orca", "type": "dex" } } } }
+  ]
+}
