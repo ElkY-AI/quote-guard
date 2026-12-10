@@ -2,8 +2,8 @@
 
 **A pre-swap safety check for AI trading agents on Solana.** Before an agent (or a person) signs a swap, Quote Guard gets the live Jupiter quote and checks it against CoinGecko's market and onchain data. It answers **ALLOW**, **CAUTION** or **BLOCK**, and every number in the answer shows where it came from.
 
-- Live app: `https://<your-deployment>.vercel.app` *(add after deploying)*
-- Agent connector (MCP): `https://<your-deployment>.vercel.app/api/mcp`
+- Live app: https://quote-guard-chi.vercel.app
+- Agent connector (MCP): `https://quote-guard-chi.vercel.app/api/mcp`
 - Demo video: *(add link)*
 
 Built for the CoinGecko x Superteam **Long Tail** hackathon, AI Agents track. Everything here was built from 1 Dec 2026.
@@ -95,7 +95,23 @@ test/               tests with saved sample responses (test data only)
 
 ## Screenshots
 
-*(Add 2 to 4 screenshots from the live app: an ALLOW check, a BLOCK check, the agent tab, and Claude using the connector.)*
+Taken from the live app with real CoinGecko and Jupiter data on 10 Dec 2026.
+
+**1 SOL to USDC: ALLOW.** The quote matches CoinGecko's market price.
+
+![ALLOW: 1 SOL to USDC](docs/screenshots/1-allow-1-sol-usdc.jpg)
+
+**2,000 SOL to WIF: BLOCK.** The quote is 6.35% below market value and the trade is 5% of WIF's DEX liquidity.
+
+![BLOCK: 2,000 SOL to WIF](docs/screenshots/2-block-2000-sol-wif.jpg)
+
+**Every number shows its source.**
+
+![Evidence table](docs/screenshots/3-evidence.jpg)
+
+**Agent connector.** Paste one URL into Claude or any MCP client.
+
+![Agent connector](docs/screenshots/4-agent-connector.jpg)
 
 ## Limits
 
