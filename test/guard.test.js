@@ -158,3 +158,20 @@ test('MCP: initialize, list tools, call check_swap', async () => {
   const bad = await h({ jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'check_swap', arguments: { input_token: 'X', output_token: 'USDC', amount: '1' } } });
   assert.equal(bad.result.isError, true);
 });
+
+test('wrong COINGECKO_PLAN is corrected automatically', async () => {
+  const seen = [];
+  const f = async (url, init) => {
+    seen.push(url);
+    if (url.startsWith('https://api.coingecko.com')) {
+      return new Response('{"error_code":10010,"status":{"error_message":"If you are using Pro API key, please change your root URL"}}', { status: 400 });
+    }
+    return new Response(JSON.stringify(fx('onchain-sol-usdc')), { status: 200 });
+  };
+  const cg = createCoinGecko({ apiKey: 'k', plan: 'demo', fetchImpl: f, cacheMs: 0 });
+  const r = await cg.onchainTokens(['So11111111111111111111111111111111111111112']);
+  assert.ok(r.json.data);
+  assert.equal(cg.plan, 'pro');
+  assert.equal(seen.length, 2);
+  assert.ok(seen[1].startsWith('https://pro-api.coingecko.com'));
+});
