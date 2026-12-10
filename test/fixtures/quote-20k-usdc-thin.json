@@ -1,4 +1,4 @@
-{ "inputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wjGQRS4E5Z1Ub", "inAmount": "20000000000",
+{ "inputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "inAmount": "20000000000",
   "outputMint": "Thin1111111111111111111111111111111111111", "outAmount": "6200000000000", "otherAmountThreshold": "6169000000000",
   "swapMode": "ExactIn", "slippageBps": 50, "priceImpactPct": "0.38",
   "routePlan": [ { "swapInfo": { "ammKey": "ThinPool11111111111111111111111111111111", "label": "Raydium" }, "percent": 100 } ],

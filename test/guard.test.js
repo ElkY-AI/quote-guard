@@ -98,19 +98,19 @@ test('big trade into a thin token is BLOCKED and no transaction is built', async
 
 test('allowed swap builds a transaction for the given wallet', async () => {
   const { svc, f } = serviceWith(solUsdc);
-  const b = await svc.buildSwap({ inputToken: 'SOL', outputToken: 'USDC', amount: '1', userPublicKey: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wjGQRS4E5Z1Ub' });
+  const b = await svc.buildSwap({ inputToken: 'SOL', outputToken: 'USDC', amount: '1', userPublicKey: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v' });
   assert.equal(b.built, true);
   assert.equal(b.swapTransaction, 'AQID');
   const call = f.calls.find((c) => c.url.includes('/swap/v1/swap'));
   const body = JSON.parse(call.init.body);
-  assert.equal(body.userPublicKey, 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wjGQRS4E5Z1Ub');
+  assert.equal(body.userPublicKey, 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v');
   assert.equal(body.quoteResponse.outAmount, '139880000');
 });
 
 test('CAUTION needs explicit acceptance before building', async () => {
   const { svc } = serviceWith(solUsdc);
   // Tighten policy so the 0.1% shortfall triggers caution.
-  const args = { input_token: 'SOL', output_token: 'USDC', amount: '1', max_shortfall_pct: 0.05, user_public_key: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wjGQRS4E5Z1Ub' };
+  const args = { input_token: 'SOL', output_token: 'USDC', amount: '1', max_shortfall_pct: 0.05, user_public_key: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v' };
   const r = await svc.check(args);
   assert.equal(r.verdict, 'CAUTION');
   assert.equal((await svc.buildSwap(args)).built, false);
