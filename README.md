@@ -1,12 +1,16 @@
 # Quote Guard
 
+> **Why it matters:** AI agents are starting to move real money on Solana, and today they sign whatever quote they are handed. Quote Guard is the one call that stops a bad trade before the wallet signs it.
+
 **A pre-swap safety check for AI trading agents on Solana.** Before an agent (or a person) signs a swap, Quote Guard gets the live Jupiter quote and checks it against CoinGecko's market and onchain data. It answers **ALLOW**, **CAUTION** or **BLOCK**, and every number in the answer shows where it came from.
 
 - Live app: https://quote-guard-chi.vercel.app
 - Agent connector (MCP): `https://quote-guard-chi.vercel.app/api/mcp`
-- Demo video: *(add link)*
+- Demo video: https://youtu.be/V5FbbmWHJFk (includes a real mainnet swap, confirmed on Solscan)
 
 Built for the CoinGecko x Superteam **Long Tail** hackathon, AI Agents track. Everything here was built from 1 Dec 2026.
+
+> **About Phantom's warning:** the site went live on 10 Dec 2026, and Phantom's automatic scanner flags many brand-new sites. A review was requested from Phantom on 11 Dec. Quote Guard only asks the wallet to connect. Every swap is a standard Jupiter transaction that Phantom shows in full before you approve it, and all the code is in this repo. Checks, the agent connector and the API need no wallet at all.
 
 ## The problem
 
